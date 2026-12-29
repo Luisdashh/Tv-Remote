@@ -27,7 +27,6 @@ class MainActivity : Activity() {
     private var currentVolume = 8
     private lateinit var volumeOverlay: FrameLayout
 
-    // Paleta monocromática fiel a tu diseño
     private val colorBg = Color.parseColor("#1D2024")
     private val colorCardBg = Color.parseColor("#25292E")
     private val colorBtnBg = Color.parseColor("#4B515A")
@@ -42,7 +41,6 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Barra de estado oscura
         window.statusBarColor = colorBg
         window.navigationBarColor = colorBg
 
@@ -54,7 +52,6 @@ class MainActivity : Activity() {
             )
         }
 
-        // Contenido principal (Control remoto vertical)
         val mainLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(22), dp(16), dp(16))
@@ -64,14 +61,11 @@ class MainActivity : Activity() {
             )
         }
 
-        // 1. Encabezado (REMOTE / UNIVERSAL CONTROLLER + OFFLINE)
         mainLayout.addView(buildHeader())
 
-        // 2. Tarjeta CONTROL PAD
         mainLayout.addView(spaceV(14))
         mainLayout.addView(buildControlPadCard())
 
-        // 3. Tarjeta TOUCH SURFACE
         mainLayout.addView(spaceV(12))
         val touchCard = buildTouchSurfaceCard()
         val touchParams = LinearLayout.LayoutParams(
@@ -81,11 +75,9 @@ class MainActivity : Activity() {
         )
         mainLayout.addView(touchCard, touchParams)
 
-        // 4. Fila inferior: TECLADO y VOLUMEN
         mainLayout.addView(spaceV(12))
         mainLayout.addView(buildBottomButtons())
 
-        // 5. Pie de página
         val footer = TextView(this).apply {
             text = "CONCEPTO VISUAL · MONOCROMÁTICO"
             setTextColor(colorTextSecondary)
@@ -98,7 +90,6 @@ class MainActivity : Activity() {
 
         root.addView(mainLayout)
 
-        // 6. Capa superpuesta de VOLUMEN (fondo desvanecido + solo barra 1-15)
         volumeOverlay = buildVolumeOverlay()
         volumeOverlay.visibility = View.GONE
         root.addView(volumeOverlay)
@@ -158,7 +149,6 @@ class MainActivity : Activity() {
             background = makeRoundedBg(colorCardBg, colorBorder, dp(18), dp(1))
         }
 
-        // Título de la tarjeta
         val labelRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -184,7 +174,6 @@ class MainActivity : Activity() {
         labelRow.addView(icon)
         card.addView(labelRow)
 
-        // Fila ARRIBA
         val upRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -196,7 +185,6 @@ class MainActivity : Activity() {
         card.addView(upRow)
         card.addView(spaceV(10))
 
-        // Fila IZQUIERDA - OK - DERECHA
         val midRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -219,7 +207,6 @@ class MainActivity : Activity() {
         card.addView(midRow)
         card.addView(spaceV(10))
 
-        // Fila ABAJO
         val downRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -231,7 +218,6 @@ class MainActivity : Activity() {
         card.addView(downRow)
         card.addView(spaceV(14))
 
-        // Fila HOME - BACK - MENU
         val sysRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
         }
@@ -281,7 +267,6 @@ class MainActivity : Activity() {
         labelRow.addView(hintIcon)
         card.addView(labelRow)
 
-        // Área táctil interactiva con punto visual al deslizar
         val touchArea = TouchSurfaceView(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -330,12 +315,11 @@ class MainActivity : Activity() {
             }
         }
 
-        // Contenedor minimalista flotante: solo barra horizontal + puntito + nivel 1-15
         val barContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(dp(28), dp(20), dp(28), dp(20))
-            isClickable = true // Evita cerrar al tocar la barra
+            isClickable = true
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -353,7 +337,7 @@ class MainActivity : Activity() {
         }
 
         val seekBar = SeekBar(this).apply {
-            max = 14 // 0..14 representa niveles del 1 al 15
+            max = 14
             progress = currentVolume - 1
             splitTrack = false
             setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -362,7 +346,6 @@ class MainActivity : Activity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
 
-            // Pista horizontal delgada monocromática
             val trackBg = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = dp(4).toFloat()
@@ -371,7 +354,6 @@ class MainActivity : Activity() {
             }
             progressDrawable = trackBg
 
-            // Puntito circular blanco
             thumb = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(colorBorderBright)
@@ -543,3 +525,28 @@ class MainActivity : Activity() {
         return btn
     }
 
+    private fun actionFeedback(view: View, name: String) {
+        view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        Toast.makeText(this, name, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun makeRoundedBg(fillColor: Int, strokeColor: Int, radiusPx: Int, strokePx: Int): GradientDrawable {
+        return GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radiusPx.toFloat()
+            setColor(fillColor)
+            setStroke(strokePx, strokeColor)
+        }
+    }
+
+    private fun dp(value: Int): Int {
+        return (value * resources.displayMetrics.density).roundToInt()
+    }
+
+    private fun spaceV(dpHeight: Int): View {
+        return View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(dpHeight)
+            )
+        }
