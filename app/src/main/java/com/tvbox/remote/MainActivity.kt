@@ -25,7 +25,14 @@ import kotlin.math.roundToInt
 class MainActivity : Activity() {
 
     private var currentVolume = 8
+    private var isMuted = false
+    private var isMediaMode = false
+    private var isPlaying = false
+
     private lateinit var volumeOverlay: FrameLayout
+    private lateinit var dpadContainer: LinearLayout
+    private lateinit var mediaContainer: LinearLayout
+    private lateinit var padTitleText: TextView
 
     private val colorBg = Color.parseColor("#1D2024")
     private val colorCardBg = Color.parseColor("#25292E")
@@ -62,31 +69,18 @@ class MainActivity : Activity() {
         }
 
         mainLayout.addView(buildHeader())
-
         mainLayout.addView(spaceV(14))
         mainLayout.addView(buildControlPadCard())
-
         mainLayout.addView(spaceV(12))
+
         val touchCard = buildTouchSurfaceCard()
-        val touchParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            0,
-            1f
+        mainLayout.addView(
+            touchCard,
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
         )
-        mainLayout.addView(touchCard, touchParams)
 
         mainLayout.addView(spaceV(12))
         mainLayout.addView(buildBottomButtons())
-
-        val footer = TextView(this).apply {
-            text = "CONCEPTO VISUAL · MONOCROMÁTICO"
-            setTextColor(colorTextSecondary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
-            letterSpacing = 0.08f
-            gravity = Gravity.CENTER
-            setPadding(0, dp(12), 0, dp(2))
-        }
-        mainLayout.addView(footer)
 
         root.addView(mainLayout)
 
@@ -101,31 +95,42 @@ class MainActivity : Activity() {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(4), 0, dp(4), dp(8))
-        }
-
-        val titleCol = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setPadding(dp(4), 0, dp(4), dp(6))
         }
 
         val title = TextView(this).apply {
             text = "REMOTE"
             setTextColor(colorTextPrimary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
             letterSpacing = 0.06f
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
 
-        val subtitle = TextView(this).apply {
-            text = "UNIVERSAL CONTROLLER"
-            setTextColor(colorTextSecondary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
-            letterSpacing = 0.08f
+        val muteBtn = TextView(this).apply {
+            text = "MUTE"
+            setTextColor(colorTextPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            letterSpacing = 0.06f
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+            background = makeRoundedBg(Color.parseColor("#353A42"), colorBorder, dp(12), dp(1))
+            setOnClickListener {
+                isMuted = !isMuted
+                it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                if (isMuted) {
+                    text = "MUTED"
+                    setTextColor(Color.parseColor("#1D2024"))
+                    background = makeRoundedBg(colorBorderBright, colorBorderBright, dp(12), dp(1))
+                    Toast.makeText(this@MainActivity, "Silenciado", Toast.LENGTH_SHORT).show()
+                } else {
+                    text = "MUTE"
+                    setTextColor(colorTextPrimary)
+                    background = makeRoundedBg(Color.parseColor("#353A42"), colorBorder, dp(12), dp(1))
+                    Toast.makeText(this@MainActivity, "Audio activado", Toast.LENGTH_SHORT).show()
+                }
+            }
         }
-
-        titleCol.addView(title)
-        titleCol.addView(subtitle)
 
         val statusBadge = TextView(this).apply {
             text = "OFFLINE"
@@ -133,11 +138,13 @@ class MainActivity : Activity() {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             letterSpacing = 0.06f
-            setPadding(dp(12), dp(5), dp(12), dp(5))
+            setPadding(dp(12), dp(6), dp(12), dp(6))
             background = makeRoundedBg(Color.parseColor("#353A42"), colorBorder, dp(12), dp(1))
         }
 
-        header.addView(titleCol)
+        header.addView(title)
+        header.addView(muteBtn)
+        header.addView(spaceH(8))
         header.addView(statusBadge)
         return header
     }
@@ -155,7 +162,7 @@ class MainActivity : Activity() {
             setPadding(dp(2), 0, dp(2), dp(12))
         }
 
-        val label = TextView(this).apply {
+        padTitleText = TextView(this).apply {
             text = "CONTROL PAD"
             setTextColor(colorTextPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
@@ -164,75 +171,140 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
 
-        val icon = TextView(this).apply {
+        val switchBtn = TextView(this).apply {
             text = "⇄"
-            setTextColor(colorTextSecondary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTextColor(colorTextPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            setPadding(dp(10), dp(4), dp(10), dp(4))
+            background = makeRoundedBg(Color.parseColor("#353A42"), colorBorder, dp(10), dp(1))
+            setOnClickListener {
+                it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                toggleControlMode()
+            }
         }
 
-        labelRow.addView(label)
-        labelRow.addView(icon)
+        labelRow.addView(padTitleText)
+        labelRow.addView(switchBtn)
         card.addView(labelRow)
 
-        val upRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-        val upBtn = createPillButton("▲", 16f, isOk = false) {
-            actionFeedback(it, "Arriba")
-        }
-        upRow.addView(upBtn, LinearLayout.LayoutParams(dp(118), dp(46)))
-        card.addView(upRow)
-        card.addView(spaceV(10))
+        dpadContainer = buildDpadSection()
+        mediaContainer = buildMediaSection().apply { visibility = View.GONE }
 
-        val midRow = LinearLayout(this).apply {
+        card.addView(dpadContainer)
+        card.addView(mediaContainer)
+        return card
+    }
+    private fun buildDpadSection(): LinearLayout {
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        val upRow = LinearLayout(this).apply { gravity = Gravity.CENTER }
+        upRow.addView(
+            createPillButton("▲", 16f, false) { actionFeedback(it, "Arriba") },
+            LinearLayout.LayoutParams(dp(118), dp(46))
+        )
+        container.addView(upRow)
+        container.addView(spaceV(10))
+
+        val midRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        midRow.addView(
+            createPillButton("‹", 24f, false) { actionFeedback(it, "Izquierda") },
+            LinearLayout.LayoutParams(0, dp(52), 1f)
+        )
+        midRow.addView(spaceH(10))
+        midRow.addView(
+            createPillButton("OK", 15f, true) { actionFeedback(it, "OK") },
+            LinearLayout.LayoutParams(dp(118), dp(52))
+        )
+        midRow.addView(spaceH(10))
+        midRow.addView(
+            createPillButton("›", 24f, false) { actionFeedback(it, "Derecha") },
+            LinearLayout.LayoutParams(0, dp(52), 1f)
+        )
+        container.addView(midRow)
+        container.addView(spaceV(10))
+
+        val downRow = LinearLayout(this).apply { gravity = Gravity.CENTER }
+        downRow.addView(
+            createPillButton("▼", 16f, false) { actionFeedback(it, "Abajo") },
+            LinearLayout.LayoutParams(dp(118), dp(46))
+        )
+        container.addView(downRow)
+        container.addView(spaceV(14))
+
+        val sysRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        sysRow.addView(
+            createTwoLineButton("⌂", "HOME") { actionFeedback(it, "HOME") },
+            LinearLayout.LayoutParams(0, dp(54), 1f)
+        )
+        sysRow.addView(spaceH(10))
+        sysRow.addView(
+            createTwoLineButton("↩", "BACK") { actionFeedback(it, "BACK") },
+            LinearLayout.LayoutParams(0, dp(54), 1f)
+        )
+        sysRow.addView(spaceH(10))
+        sysRow.addView(
+            createTwoLineButton("≡", "MENU") { actionFeedback(it, "MENU") },
+            LinearLayout.LayoutParams(0, dp(54), 1f)
+        )
+        container.addView(sysRow)
+
+        return container
+    }
+
+    private fun buildMediaSection(): LinearLayout {
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(0, dp(18), 0, dp(18))
+        }
+
+        val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-        }
-        val leftBtn = createPillButton("‹", 24f, isOk = false) {
-            actionFeedback(it, "Izquierda")
-        }
-        val okBtn = createPillButton("OK", 15f, isOk = true) {
-            actionFeedback(it, "OK")
-        }
-        val rightBtn = createPillButton("›", 24f, isOk = false) {
-            actionFeedback(it, "Derecha")
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
         }
 
-        midRow.addView(leftBtn, LinearLayout.LayoutParams(0, dp(52), 1f))
-        midRow.addView(spaceH(10))
-        midRow.addView(okBtn, LinearLayout.LayoutParams(dp(118), dp(52)))
-        midRow.addView(spaceH(10))
-        midRow.addView(rightBtn, LinearLayout.LayoutParams(0, dp(52), 1f))
-        card.addView(midRow)
-        card.addView(spaceV(10))
-
-        val downRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
+        val prevBtn = createTwoLineButton("⏮", "ATRÁS") {
+            actionFeedback(it, "Anterior")
         }
-        val downBtn = createPillButton("▼", 16f, isOk = false) {
-            actionFeedback(it, "Abajo")
+
+        val playPauseBtn = createPillButton("▶ / ❚❚", 16f, true) { view ->
+            isPlaying = !isPlaying
+            val tv = view as TextView
+            tv.text = if (isPlaying) "❚❚" else "▶"
+            actionFeedback(view, if (isPlaying) "Reproducir" else "Pausa")
         }
-        downRow.addView(downBtn, LinearLayout.LayoutParams(dp(118), dp(46)))
-        card.addView(downRow)
-        card.addView(spaceV(14))
 
-        val sysRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+        val nextBtn = createTwoLineButton("⏭", "ADELANTE") {
+            actionFeedback(it, "Siguiente")
         }
-        val homeBtn = createTwoLineButton("⌂", "HOME") { actionFeedback(it, "HOME") }
-        val backBtn = createTwoLineButton("↩", "BACK") { actionFeedback(it, "BACK") }
-        val menuBtn = createTwoLineButton("≡", "MENU") { actionFeedback(it, "MENU") }
 
-        sysRow.addView(homeBtn, LinearLayout.LayoutParams(0, dp(54), 1f))
-        sysRow.addView(spaceH(10))
-        sysRow.addView(backBtn, LinearLayout.LayoutParams(0, dp(54), 1f))
-        sysRow.addView(spaceH(10))
-        sysRow.addView(menuBtn, LinearLayout.LayoutParams(0, dp(54), 1f))
-        card.addView(sysRow)
+        row.addView(prevBtn, LinearLayout.LayoutParams(0, dp(72), 1f))
+        row.addView(spaceH(10))
+        row.addView(playPauseBtn, LinearLayout.LayoutParams(0, dp(72), 1.3f))
+        row.addView(spaceH(10))
+        row.addView(nextBtn, LinearLayout.LayoutParams(0, dp(72), 1f))
 
-        return card
+        container.addView(row)
+        return container
+    }
+
+    private fun toggleControlMode() {
+        isMediaMode = !isMediaMode
+        if (isMediaMode) {
+            padTitleText.text = "MULTIMEDIA"
+            dpadContainer.visibility = View.GONE
+            mediaContainer.visibility = View.VISIBLE
+        } else {
+            padTitleText.text = "CONTROL PAD"
+            mediaContainer.visibility = View.GONE
+            dpadContainer.visibility = View.VISIBLE
+        }
     }
 
     private fun buildTouchSurfaceCard(): LinearLayout {
@@ -281,9 +353,7 @@ class MainActivity : Activity() {
     }
 
     private fun buildBottomButtons(): LinearLayout {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-        }
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
 
         val keyboardBtn = createTwoLineButton("⌨", "TECLADO") {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
@@ -310,9 +380,7 @@ class MainActivity : Activity() {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
-            setOnClickListener {
-                hideVolumeOverlay()
-            }
+            setOnClickListener { hideVolumeOverlay() }
         }
 
         val barContainer = LinearLayout(this).apply {
@@ -346,13 +414,12 @@ class MainActivity : Activity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
 
-            val trackBg = GradientDrawable().apply {
+            progressDrawable = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = dp(4).toFloat()
                 setColor(Color.parseColor("#4B515A"))
                 setSize(0, dp(3))
             }
-            progressDrawable = trackBg
 
             thumb = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
@@ -367,12 +434,9 @@ class MainActivity : Activity() {
                     if (newVol != currentVolume) {
                         currentVolume = newVol
                         levelText.text = currentVolume.toString()
-                        if (fromUser) {
-                            sb?.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                        }
+                        if (fromUser) sb?.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                     }
                 }
-
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
                 override fun onStopTrackingTouch(sb: SeekBar?) {}
             })
@@ -387,32 +451,27 @@ class MainActivity : Activity() {
             )
         }
 
-        val minLabel = TextView(this).apply {
+        rangeRow.addView(TextView(this).apply {
             text = "1"
             setTextColor(colorTextSecondary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        }
+        })
 
-        val maxLabel = TextView(this).apply {
+        rangeRow.addView(TextView(this).apply {
             text = "15"
             setTextColor(colorTextSecondary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             gravity = Gravity.END
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        }
-
-        rangeRow.addView(minLabel)
-        rangeRow.addView(maxLabel)
+        })
 
         barContainer.addView(levelText)
         barContainer.addView(seekBar)
         barContainer.addView(rangeRow)
-
         overlay.addView(barContainer)
         return overlay
     }
-
     private fun showVolumeOverlay() {
         volumeOverlay.alpha = 0f
         volumeOverlay.visibility = View.VISIBLE
@@ -436,9 +495,7 @@ class MainActivity : Activity() {
             .setView(input)
             .setPositiveButton("Enviar") { _, _ ->
                 val txt = input.text.toString().trim()
-                if (txt.isNotEmpty()) {
-                    Toast.makeText(this, "Texto listo: $txt", Toast.LENGTH_SHORT).show()
-                }
+                if (txt.isNotEmpty()) Toast.makeText(this, "Texto listo: $txt", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("Cerrar", null)
             .show()
@@ -503,14 +560,14 @@ class MainActivity : Activity() {
             setOnClickListener(onClick)
         }
 
-        val iconTv = TextView(this).apply {
+        btn.addView(TextView(this).apply {
             this.text = icon
             setTextColor(colorTextPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             gravity = Gravity.CENTER
-        }
+        })
 
-        val labelTv = TextView(this).apply {
+        btn.addView(TextView(this).apply {
             this.text = label
             setTextColor(colorTextPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
@@ -518,10 +575,8 @@ class MainActivity : Activity() {
             letterSpacing = 0.06f
             gravity = Gravity.CENTER
             setPadding(0, dp(2), 0, 0)
-        }
+        })
 
-        btn.addView(iconTv)
-        btn.addView(labelTv)
         return btn
     }
 
@@ -539,42 +594,32 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun dp(value: Int): Int {
-        return (value * resources.displayMetrics.density).roundToInt()
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).roundToInt()
+
+    private fun spaceV(dpHeight: Int): View = View(this).apply {
+        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(dpHeight))
     }
 
-    private fun spaceV(dpHeight: Int): View {
-        return View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(dpHeight)
-            )
-        }
-    }
-
-    private fun spaceH(dpWidth: Int): View {
-        return View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                dp(dpWidth),
-                LinearLayout.LayoutParams.MATCH_PARENT
-            )
-        }
+    private fun spaceH(dpWidth: Int): View = View(this).apply {
+        layoutParams = LinearLayout.LayoutParams(dp(dpWidth), LinearLayout.LayoutParams.MATCH_PARENT)
     }
 
     private inner class TouchSurfaceView(activity: Activity) : View(activity) {
-        private var touchX = -1f
-        private var touchY = -1f
+        private data class TrailPoint(val x: Float, val y: Float, val pressure: Float)
+
+        private val trail = ArrayList<TrailPoint>()
+        private val maxTrailPoints = 22
         private var isTouching = false
 
-        private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        private val trailPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorBorderBright
-            style = Paint.Style.FILL
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
         }
 
-        private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#66FFFFFF")
-            style = Paint.Style.STROKE
-            strokeWidth = dp(2).toFloat()
+        private val tipDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = colorBorderBright
+            style = Paint.Style.FILL
         }
 
         private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -583,7 +628,6 @@ class MainActivity : Activity() {
                 TypedValue.COMPLEX_UNIT_SP, 13f, resources.displayMetrics
             )
             textAlign = Paint.Align.CENTER
-            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
         }
 
         private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -601,9 +645,28 @@ class MainActivity : Activity() {
             canvas.drawText("☝", cx, cy - dp(6), iconPaint)
             canvas.drawText("Desliza para navegar", cx, cy + dp(18), textPaint)
 
-            if (isTouching && touchX >= 0 && touchY >= 0) {
-                canvas.drawCircle(touchX, touchY, dp(16).toFloat(), ringPaint)
-                canvas.drawCircle(touchX, touchY, dp(5).toFloat(), dotPaint)
+            if (trail.size >= 2) {
+                val lastIdx = trail.size - 1
+                for (i in 1..lastIdx) {
+                    val prev = trail[i - 1]
+                    val curr = trail[i]
+                    val ratio = i.toFloat() / lastIdx.toFloat()
+                    val tipMaxWidth = dp(10).toFloat() * curr.pressure.coerceIn(0.6f, 1.4f)
+                    trailPaint.strokeWidth = 2f + (tipMaxWidth - 2f) * ratio
+                    trailPaint.alpha = (45 + 210 * ratio).toInt().coerceIn(0, 255)
+                    canvas.drawLine(prev.x, prev.y, curr.x, curr.y, trailPaint)
+                }
+
+                val tailStart = trail.first()
+                tipDotPaint.alpha = 180
+                canvas.drawCircle(tailStart.x, tailStart.y, 1.5f, tipDotPaint)
+            }
+
+            if (isTouching && trail.isNotEmpty()) {
+                val tip = trail.last()
+                val tipRadius = (dp(5) * tip.pressure.coerceIn(0.7f, 1.4f))
+                tipDotPaint.alpha = 255
+                canvas.drawCircle(tip.x, tip.y, tipRadius, tipDotPaint)
             }
         }
 
@@ -611,20 +674,23 @@ class MainActivity : Activity() {
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
                     isTouching = true
-                    touchX = event.x
-                    touchY = event.y
+                    trail.clear()
+                    trail.add(TrailPoint(event.x, event.y, event.pressure))
                     performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                     invalidate()
                     return true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    touchX = event.x
-                    touchY = event.y
+                    trail.add(TrailPoint(event.x, event.y, event.pressure))
+                    if (trail.size > maxTrailPoints) {
+                        trail.removeAt(0)
+                    }
                     invalidate()
                     return true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     isTouching = false
+                    trail.clear()
                     invalidate()
                     return true
                 }
