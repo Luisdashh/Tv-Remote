@@ -603,9 +603,9 @@ class MainActivity : Activity() {
     private fun spaceH(dpWidth: Int): View = View(this).apply {
         layoutParams = LinearLayout.LayoutParams(dp(dpWidth), LinearLayout.LayoutParams.MATCH_PARENT)
     }
-
+private data class TrailPoint(val x: Float, val y: Float, val pressure: Float)
     private inner class TouchSurfaceView(activity: Activity) : View(activity) {
-        private data class TrailPoint(val x: Float, val y: Float, val pressure: Float)
+        
 
         private val trail = ArrayList<TrailPoint>()
         private val maxTrailPoints = 22
