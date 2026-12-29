@@ -38,16 +38,13 @@ class MainActivity : Activity() {
     private lateinit var mediaContainer: LinearLayout
     private lateinit var padTitleText: TextView
 
-    // Paleta Glassmorphic Premium
     private val colorBg = Color.parseColor("#0E1116")
     private val colorCardBg = Color.parseColor("#171B22")
     private val colorBtnBg = Color.parseColor("#262B34")
     private val colorBtnPressed = Color.parseColor("#444C59")
     private val colorOkBg = Color.parseColor("#333A44")
     private val colorBorder = Color.parseColor("#4A5260")
-    private val colorBorderBright = Color.parseColor("#C3C9D6")
-    private val colorGlowBorder = Color.parseColor("#7A8599")
-    private val colorAccent = Color.parseColor("#D4D9E2")
+    private val colorBorderBright = Color.parseColor("#E2E7F0")
     private val colorTextPrimary = Color.parseColor("#F2F4F7")
     private val colorTextSecondary = Color.parseColor("#9AA2AF")
     private val colorOverlayBg = Color.parseColor("#F00A0C10")
@@ -112,10 +109,10 @@ class MainActivity : Activity() {
         }
 
         val iconTv = TextView(this).apply {
-            text = "📶"
-            setTextColor(colorTextPrimary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-            setPadding(0, 0, dp(6), 0)
+            text = "◈"
+            setTextColor(colorBorderBright)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            setPadding(0, 0, dp(8), 0)
         }
 
         val title = TextView(this).apply {
@@ -130,7 +127,7 @@ class MainActivity : Activity() {
         titleLayout.addView(title)
 
         val muteBtn = TextView(this).apply {
-            text = "🔇 MUTE"
+            text = "✕ MUTE"
             setTextColor(colorTextPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
@@ -152,12 +149,12 @@ class MainActivity : Activity() {
             setOnClickListener {
                 isMuted = !isMuted
                 if (isMuted) {
-                    text = "🔊 MUTED"
+                    text = "● MUTED"
                     background = makeGlassBg(colorBorderBright, colorBorderBright, dp(14), dp(1))
                     setTextColor(Color.parseColor("#0E1116"))
                     Toast.makeText(this@MainActivity, "Silenciado", Toast.LENGTH_SHORT).show()
                 } else {
-                    text = "🔇 MUTE"
+                    text = "✕ MUTE"
                     background = makeGlassBg(Color.parseColor("#1D232C"), colorBorder, dp(14), dp(1))
                     setTextColor(colorTextPrimary)
                     Toast.makeText(this@MainActivity, "Sonido activado", Toast.LENGTH_SHORT).show()
@@ -181,7 +178,6 @@ class MainActivity : Activity() {
         header.addView(statusBadge)
         return header
     }
-
     private fun buildControlPadCard(): LinearLayout {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -244,6 +240,7 @@ class MainActivity : Activity() {
         card.addView(mediaContainer)
         return card
     }
+
     private fun buildDpadSection(): LinearLayout {
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -315,7 +312,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        val prevBtn = createAnimatedTwoLineButton("⏮", "ATRÁS") {
+        val prevBtn = createAnimatedTwoLineButton("«", "ATRÁS") {
             actionFeedback(it, "Anterior")
         }
 
@@ -326,7 +323,7 @@ class MainActivity : Activity() {
             actionFeedback(view, if (isPlaying) "Reproducir" else "Pausa")
         }
 
-        val nextBtn = createAnimatedTwoLineButton("⏭", "ADELANTE") {
+        val nextBtn = createAnimatedTwoLineButton("»", "ADELANTE") {
             actionFeedback(it, "Siguiente")
         }
 
@@ -352,7 +349,6 @@ class MainActivity : Activity() {
             dpadContainer.visibility = View.VISIBLE
         }
     }
-
     private fun buildTouchSurfaceCard(): LinearLayout {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -414,7 +410,7 @@ class MainActivity : Activity() {
             showKeyboardDialog()
         }
 
-        val volumeBtn = createAnimatedTwoLineButton("🔊", "VOLUMEN") {
+        val volumeBtn = createAnimatedTwoLineButton("◐", "VOLUMEN") {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             showVolumeOverlay()
         }
@@ -424,6 +420,7 @@ class MainActivity : Activity() {
         row.addView(volumeBtn, LinearLayout.LayoutParams(0, dp(64), 1f))
         return row
     }
+
     private fun buildVolumeOverlay(): FrameLayout {
         val overlay = FrameLayout(this).apply {
             setBackgroundColor(colorOverlayBg)
@@ -553,7 +550,6 @@ class MainActivity : Activity() {
             .setNegativeButton("Cerrar", null)
             .show()
     }
-
     private fun createAnimatedPillButton(
         text: String,
         textSizeSp: Float,
@@ -570,16 +566,16 @@ class MainActivity : Activity() {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, textSizeSp)
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
             gravity = Gravity.CENTER
-            background = makeGlassBg(baseBg, borderColor, dp(26), strokePx)
+            background = makeGlassBg(baseBg, borderColor, dp(26), strokePx, isOkGlow = isOk)
             setOnTouchListener { v, event ->
                 when (event.action) {
                     MotionEvent.ACTION_DOWN -> {
                         v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                        v.background = makeGlassBg(colorBtnPressed, colorBorderBright, dp(26), strokePx + dp(1))
+                        v.background = makeGlassBg(colorBtnPressed, colorBorderBright, dp(26), strokePx + dp(1), isOkGlow = isOk)
                         v.animate().scaleX(0.92f).scaleY(0.92f).setDuration(60).start()
                     }
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                        v.background = makeGlassBg(baseBg, borderColor, dp(26), strokePx)
+                        v.background = makeGlassBg(baseBg, borderColor, dp(26), strokePx, isOkGlow = isOk)
                         v.animate().scaleX(1f).scaleY(1f).setDuration(120).setInterpolator(OvershootInterpolator()).start()
                     }
                 }
@@ -640,28 +636,100 @@ class MainActivity : Activity() {
         Toast.makeText(this, name, Toast.LENGTH_SHORT).show()
     }
 
-    private fun makeGlassBg(fillColor: Int, strokeColor: Int, radiusPx: Int, strokePx: Int): GradientDrawable {
-        return GradientDrawable().apply {
+    private fun makeGlassBg(
+        fillColor: Int,
+        strokeColor: Int,
+        radiusPx: Int,
+        strokePx: Int,
+        isOkGlow: Boolean = false
+    ): LayerDrawable {
+        val topColor = blendColor(fillColor, Color.WHITE, 0.14f)
+        val bottomColor = blendColor(fillColor, Color.BLACK, 0.28f)
+
+        val body = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(topColor, fillColor, bottomColor)
+        ).apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = radiusPx.toFloat()
-            setColor(fillColor)
             setStroke(strokePx, strokeColor)
+        }
+
+        val specularHighlight = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.parseColor("#42FFFFFF"), Color.parseColor("#00FFFFFF"))
+        ).apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radiusPx.toFloat()
+        }
+
+        if (isOkGlow) {
+            val outerGlow = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = (radiusPx + dp(2)).toFloat()
+                setColor(Color.TRANSPARENT)
+                setStroke(dp(5), Color.parseColor("#2AFFFFFF"))
+            }
+            val midGlow = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = radiusPx.toFloat()
+                setColor(Color.TRANSPARENT)
+                setStroke(dp(2), Color.parseColor("#66E8EDF5"))
+            }
+            return LayerDrawable(arrayOf(outerGlow, midGlow, body, specularHighlight)).apply {
+                setLayerInset(0, 0, 0, 0, 0)
+                setLayerInset(1, dp(2), dp(2), dp(2), dp(2))
+                setLayerInset(2, dp(2), dp(2), dp(2), dp(2))
+                setLayerInset(3, dp(3), dp(3), dp(3), dp(14))
+            }
+        }
+
+        return LayerDrawable(arrayOf(body, specularHighlight)).apply {
+            setLayerInset(1, strokePx, strokePx, strokePx, dp(16))
         }
     }
 
     private fun makeGlassCardBg(radiusPx: Int): LayerDrawable {
-        val base = GradientDrawable().apply {
+        val base = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                Color.parseColor("#202630"),
+                Color.parseColor("#13171D"),
+                Color.parseColor("#0D1014")
+            )
+        ).apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = radiusPx.toFloat()
-            setColor(colorCardBg)
-            setStroke(dp(1), Color.parseColor("#343A45"))
+            setStroke(dp(1), Color.parseColor("#3B4352"))
         }
+
+        val topRimLight = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.parseColor("#55FFFFFF"), Color.parseColor("#00FFFFFF"))
+        ).apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radiusPx.toFloat()
+        }
+
         val innerGlow = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
-            cornerRadius = radiusPx.toFloat()
-            setStroke(dp(1), Color.parseColor("#26FFFFFF"))
+            cornerRadius = (radiusPx - dp(1)).toFloat()
+            setColor(Color.TRANSPARENT)
+            setStroke(dp(1), Color.parseColor("#22FFFFFF"))
         }
-        return LayerDrawable(arrayOf(base, innerGlow))
+
+        return LayerDrawable(arrayOf(base, topRimLight, innerGlow)).apply {
+            setLayerInset(1, dp(1), dp(1), dp(1), dp(180))
+            setLayerInset(2, dp(1), dp(1), dp(1), dp(1))
+        }
+    }
+
+    private fun blendColor(base: Int, target: Int, ratio: Float): Int {
+        val inv = 1f - ratio
+        val r = (Color.red(base) * inv + Color.red(target) * ratio).roundToInt().coerceIn(0, 255)
+        val g = (Color.green(base) * inv + Color.green(target) * ratio).roundToInt().coerceIn(0, 255)
+        val b = (Color.blue(base) * inv + Color.blue(target) * ratio).roundToInt().coerceIn(0, 255)
+        return Color.rgb(r, g, b)
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).roundToInt()
@@ -678,6 +746,12 @@ class MainActivity : Activity() {
         private val trail = ArrayList<TrailPoint>()
         private val maxTrailPoints = 22
         private var isTouching = false
+
+        private val ripplePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            style = Paint.Style.STROKE
+            strokeWidth = dp(1).toFloat()
+        }
 
         private val trailPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorBorderBright
@@ -698,20 +772,22 @@ class MainActivity : Activity() {
             textAlign = Paint.Align.CENTER
         }
 
-        private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = colorTextPrimary
-            textSize = TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_SP, 20f, resources.displayMetrics
-            )
-            textAlign = Paint.Align.CENTER
-        }
-
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
             val cx = width / 2f
             val cy = height / 2f
-            canvas.drawText("☝", cx, cy - dp(6), iconPaint)
-            canvas.drawText("Desliza para navegar", cx, cy + dp(18), textPaint)
+
+            ripplePaint.alpha = 30
+            canvas.drawCircle(cx, cy - dp(10), dp(46).toFloat(), ripplePaint)
+            ripplePaint.alpha = 55
+            canvas.drawCircle(cx, cy - dp(10), dp(30).toFloat(), ripplePaint)
+            ripplePaint.alpha = 110
+            canvas.drawCircle(cx, cy - dp(10), dp(14).toFloat(), ripplePaint)
+
+            tipDotPaint.alpha = 200
+            canvas.drawCircle(cx, cy - dp(10), dp(3).toFloat(), tipDotPaint)
+
+            canvas.drawText("Desliza para navegar", cx, cy + dp(56), textPaint)
 
             if (trail.size >= 2) {
                 val lastIdx = trail.size - 1
