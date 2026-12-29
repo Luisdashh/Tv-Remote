@@ -550,3 +550,86 @@ class MainActivity : Activity() {
                 dp(dpHeight)
             )
         }
+    }
+
+    private fun spaceH(dpWidth: Int): View {
+        return View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                dp(dpWidth),
+                LinearLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+    }
+
+    private inner class TouchSurfaceView(activity: Activity) : View(activity) {
+        private var touchX = -1f
+        private var touchY = -1f
+        private var isTouching = false
+
+        private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = colorBorderBright
+            style = Paint.Style.FILL
+        }
+
+        private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#66FFFFFF")
+            style = Paint.Style.STROKE
+            strokeWidth = dp(2).toFloat()
+        }
+
+        private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = colorTextPrimary
+            textSize = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP, 13f, resources.displayMetrics
+            )
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        }
+
+        private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = colorTextPrimary
+            textSize = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP, 20f, resources.displayMetrics
+            )
+            textAlign = Paint.Align.CENTER
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val cx = width / 2f
+            val cy = height / 2f
+            canvas.drawText("☝", cx, cy - dp(6), iconPaint)
+            canvas.drawText("Desliza para navegar", cx, cy + dp(18), textPaint)
+
+            if (isTouching && touchX >= 0 && touchY >= 0) {
+                canvas.drawCircle(touchX, touchY, dp(16).toFloat(), ringPaint)
+                canvas.drawCircle(touchX, touchY, dp(5).toFloat(), dotPaint)
+            }
+        }
+
+        override fun onTouchEvent(event: MotionEvent): Boolean {
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    isTouching = true
+                    touchX = event.x
+                    touchY = event.y
+                    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    invalidate()
+                    return true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    touchX = event.x
+                    touchY = event.y
+                    invalidate()
+                    return true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    isTouching = false
+                    invalidate()
+                    return true
+                }
+            }
+            return super.onTouchEvent(event)
+        }
+    }
+}
