@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
@@ -14,6 +15,7 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.OvershootInterpolator
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -21,6 +23,8 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import kotlin.math.roundToInt
+
+private data class TrailPoint(val x: Float, val y: Float, val pressure: Float)
 
 class MainActivity : Activity() {
 
@@ -34,16 +38,19 @@ class MainActivity : Activity() {
     private lateinit var mediaContainer: LinearLayout
     private lateinit var padTitleText: TextView
 
-    private val colorBg = Color.parseColor("#1D2024")
-    private val colorCardBg = Color.parseColor("#25292E")
-    private val colorBtnBg = Color.parseColor("#4B515A")
-    private val colorBtnPressed = Color.parseColor("#636B76")
-    private val colorOkBg = Color.parseColor("#5A616C")
-    private val colorBorder = Color.parseColor("#9BA1AA")
-    private val colorBorderBright = Color.parseColor("#F0F2F5")
+    // Paleta Glassmorphic Premium
+    private val colorBg = Color.parseColor("#0E1116")
+    private val colorCardBg = Color.parseColor("#171B22")
+    private val colorBtnBg = Color.parseColor("#262B34")
+    private val colorBtnPressed = Color.parseColor("#444C59")
+    private val colorOkBg = Color.parseColor("#333A44")
+    private val colorBorder = Color.parseColor("#4A5260")
+    private val colorBorderBright = Color.parseColor("#C3C9D6")
+    private val colorGlowBorder = Color.parseColor("#7A8599")
+    private val colorAccent = Color.parseColor("#D4D9E2")
     private val colorTextPrimary = Color.parseColor("#F2F4F7")
-    private val colorTextSecondary = Color.parseColor("#C2C7CF")
-    private val colorOverlayBg = Color.parseColor("#E6141619")
+    private val colorTextSecondary = Color.parseColor("#9AA2AF")
+    private val colorOverlayBg = Color.parseColor("#F00A0C10")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,7 +68,7 @@ class MainActivity : Activity() {
 
         val mainLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(22), dp(16), dp(16))
+            setPadding(dp(16), dp(18), dp(16), dp(16))
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
@@ -95,7 +102,20 @@ class MainActivity : Activity() {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(4), 0, dp(4), dp(6))
+            setPadding(dp(4), 0, dp(4), dp(4))
+        }
+
+        val titleLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+
+        val iconTv = TextView(this).apply {
+            text = "📶"
+            setTextColor(colorTextPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+            setPadding(0, 0, dp(6), 0)
         }
 
         val title = TextView(this).apply {
@@ -103,46 +123,59 @@ class MainActivity : Activity() {
             setTextColor(colorTextPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            letterSpacing = 0.06f
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            letterSpacing = 0.08f
         }
 
+        titleLayout.addView(iconTv)
+        titleLayout.addView(title)
+
         val muteBtn = TextView(this).apply {
-            text = "MUTE"
+            text = "🔇 MUTE"
             setTextColor(colorTextPrimary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            letterSpacing = 0.06f
+            letterSpacing = 0.05f
             setPadding(dp(12), dp(6), dp(12), dp(6))
-            background = makeRoundedBg(Color.parseColor("#353A42"), colorBorder, dp(12), dp(1))
+            background = makeGlassBg(Color.parseColor("#1D232C"), colorBorder, dp(14), dp(1))
+            setOnTouchListener { v, event ->
+                when (event.action) {
+                    MotionEvent.ACTION_DOWN -> {
+                        v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                        v.animate().scaleX(0.92f).scaleY(0.92f).setDuration(60).start()
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        v.animate().scaleX(1f).scaleY(1f).setDuration(120).setInterpolator(OvershootInterpolator()).start()
+                    }
+                }
+                false
+            }
             setOnClickListener {
                 isMuted = !isMuted
-                it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                 if (isMuted) {
-                    text = "MUTED"
-                    setTextColor(Color.parseColor("#1D2024"))
-                    background = makeRoundedBg(colorBorderBright, colorBorderBright, dp(12), dp(1))
+                    text = "🔊 MUTED"
+                    background = makeGlassBg(colorBorderBright, colorBorderBright, dp(14), dp(1))
+                    setTextColor(Color.parseColor("#0E1116"))
                     Toast.makeText(this@MainActivity, "Silenciado", Toast.LENGTH_SHORT).show()
                 } else {
-                    text = "MUTE"
+                    text = "🔇 MUTE"
+                    background = makeGlassBg(Color.parseColor("#1D232C"), colorBorder, dp(14), dp(1))
                     setTextColor(colorTextPrimary)
-                    background = makeRoundedBg(Color.parseColor("#353A42"), colorBorder, dp(12), dp(1))
-                    Toast.makeText(this@MainActivity, "Audio activado", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, "Sonido activado", Toast.LENGTH_SHORT).show()
                 }
             }
         }
 
         val statusBadge = TextView(this).apply {
-            text = "OFFLINE"
-            setTextColor(colorTextPrimary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+            text = "○ OFFLINE"
+            setTextColor(colorTextSecondary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            letterSpacing = 0.06f
+            letterSpacing = 0.05f
             setPadding(dp(12), dp(6), dp(12), dp(6))
-            background = makeRoundedBg(Color.parseColor("#353A42"), colorBorder, dp(12), dp(1))
+            background = makeGlassBg(Color.parseColor("#151A21"), Color.parseColor("#2C323D"), dp(14), dp(1))
         }
 
-        header.addView(title)
+        header.addView(titleLayout)
         header.addView(muteBtn)
         header.addView(spaceH(8))
         header.addView(statusBadge)
@@ -152,14 +185,21 @@ class MainActivity : Activity() {
     private fun buildControlPadCard(): LinearLayout {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(12), dp(14), dp(14))
-            background = makeRoundedBg(colorCardBg, colorBorder, dp(18), dp(1))
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            background = makeGlassCardBg(dp(22))
         }
 
         val labelRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(2), 0, dp(2), dp(12))
+        }
+
+        val accentBar = View(this).apply {
+            background = makeGlassBg(colorBorderBright, colorBorderBright, dp(2), 0)
+            layoutParams = LinearLayout.LayoutParams(dp(3), dp(14)).apply {
+                setMargins(0, 0, dp(6), 0)
+            }
         }
 
         padTitleText = TextView(this).apply {
@@ -174,15 +214,25 @@ class MainActivity : Activity() {
         val switchBtn = TextView(this).apply {
             text = "⇄"
             setTextColor(colorTextPrimary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-            setPadding(dp(10), dp(4), dp(10), dp(4))
-            background = makeRoundedBg(Color.parseColor("#353A42"), colorBorder, dp(10), dp(1))
-            setOnClickListener {
-                it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                toggleControlMode()
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setPadding(dp(10), dp(5), dp(10), dp(5))
+            background = makeGlassBg(Color.parseColor("#232932"), colorBorder, dp(10), dp(1))
+            setOnTouchListener { v, event ->
+                when (event.action) {
+                    MotionEvent.ACTION_DOWN -> {
+                        v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                        v.animate().scaleX(0.88f).scaleY(0.88f).setDuration(60).start()
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        v.animate().scaleX(1f).scaleY(1f).setDuration(120).setInterpolator(OvershootInterpolator()).start()
+                    }
+                }
+                false
             }
+            setOnClickListener { toggleControlMode() }
         }
 
+        labelRow.addView(accentBar)
         labelRow.addView(padTitleText)
         labelRow.addView(switchBtn)
         card.addView(labelRow)
@@ -201,51 +251,51 @@ class MainActivity : Activity() {
 
         val upRow = LinearLayout(this).apply { gravity = Gravity.CENTER }
         upRow.addView(
-            createPillButton("▲", 16f, false) { actionFeedback(it, "Arriba") },
-            LinearLayout.LayoutParams(dp(118), dp(46))
+            createAnimatedPillButton("▲", 15f, false) { actionFeedback(it, "Arriba") },
+            LinearLayout.LayoutParams(dp(124), dp(46))
         )
         container.addView(upRow)
         container.addView(spaceV(10))
 
         val midRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         midRow.addView(
-            createPillButton("‹", 24f, false) { actionFeedback(it, "Izquierda") },
-            LinearLayout.LayoutParams(0, dp(52), 1f)
+            createAnimatedPillButton("‹", 22f, false) { actionFeedback(it, "Izquierda") },
+            LinearLayout.LayoutParams(0, dp(54), 1f)
         )
         midRow.addView(spaceH(10))
         midRow.addView(
-            createPillButton("OK", 15f, true) { actionFeedback(it, "OK") },
-            LinearLayout.LayoutParams(dp(118), dp(52))
+            createAnimatedPillButton("OK", 15f, true) { actionFeedback(it, "OK") },
+            LinearLayout.LayoutParams(dp(124), dp(54))
         )
         midRow.addView(spaceH(10))
         midRow.addView(
-            createPillButton("›", 24f, false) { actionFeedback(it, "Derecha") },
-            LinearLayout.LayoutParams(0, dp(52), 1f)
+            createAnimatedPillButton("›", 22f, false) { actionFeedback(it, "Derecha") },
+            LinearLayout.LayoutParams(0, dp(54), 1f)
         )
         container.addView(midRow)
         container.addView(spaceV(10))
 
         val downRow = LinearLayout(this).apply { gravity = Gravity.CENTER }
         downRow.addView(
-            createPillButton("▼", 16f, false) { actionFeedback(it, "Abajo") },
-            LinearLayout.LayoutParams(dp(118), dp(46))
+            createAnimatedPillButton("▼", 15f, false) { actionFeedback(it, "Abajo") },
+            LinearLayout.LayoutParams(dp(124), dp(46))
         )
         container.addView(downRow)
-        container.addView(spaceV(14))
+        container.addView(spaceV(12))
 
         val sysRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         sysRow.addView(
-            createTwoLineButton("⌂", "HOME") { actionFeedback(it, "HOME") },
+            createAnimatedTwoLineButton("⌂", "HOME") { actionFeedback(it, "HOME") },
             LinearLayout.LayoutParams(0, dp(54), 1f)
         )
         sysRow.addView(spaceH(10))
         sysRow.addView(
-            createTwoLineButton("↩", "BACK") { actionFeedback(it, "BACK") },
+            createAnimatedTwoLineButton("↩", "BACK") { actionFeedback(it, "BACK") },
             LinearLayout.LayoutParams(0, dp(54), 1f)
         )
         sysRow.addView(spaceH(10))
         sysRow.addView(
-            createTwoLineButton("≡", "MENU") { actionFeedback(it, "MENU") },
+            createAnimatedTwoLineButton("≡", "MENU") { actionFeedback(it, "MENU") },
             LinearLayout.LayoutParams(0, dp(54), 1f)
         )
         container.addView(sysRow)
@@ -257,38 +307,34 @@ class MainActivity : Activity() {
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(0, dp(18), 0, dp(18))
+            setPadding(0, dp(16), 0, dp(16))
         }
 
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
         }
 
-        val prevBtn = createTwoLineButton("⏮", "ATRÁS") {
+        val prevBtn = createAnimatedTwoLineButton("⏮", "ATRÁS") {
             actionFeedback(it, "Anterior")
         }
 
-        val playPauseBtn = createPillButton("▶ / ❚❚", 16f, true) { view ->
+        val playPauseBtn = createAnimatedPillButton("▶ / ❚❚", 15f, true) { view ->
             isPlaying = !isPlaying
             val tv = view as TextView
             tv.text = if (isPlaying) "❚❚" else "▶"
             actionFeedback(view, if (isPlaying) "Reproducir" else "Pausa")
         }
 
-        val nextBtn = createTwoLineButton("⏭", "ADELANTE") {
+        val nextBtn = createAnimatedTwoLineButton("⏭", "ADELANTE") {
             actionFeedback(it, "Siguiente")
         }
 
-        row.addView(prevBtn, LinearLayout.LayoutParams(0, dp(72), 1f))
+        row.addView(prevBtn, LinearLayout.LayoutParams(0, dp(68), 1f))
         row.addView(spaceH(10))
-        row.addView(playPauseBtn, LinearLayout.LayoutParams(0, dp(72), 1.3f))
+        row.addView(playPauseBtn, LinearLayout.LayoutParams(0, dp(68), 1.25f))
         row.addView(spaceH(10))
-        row.addView(nextBtn, LinearLayout.LayoutParams(0, dp(72), 1f))
+        row.addView(nextBtn, LinearLayout.LayoutParams(0, dp(68), 1f))
 
         container.addView(row)
         return container
@@ -310,14 +356,21 @@ class MainActivity : Activity() {
     private fun buildTouchSurfaceCard(): LinearLayout {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(12), dp(14), dp(14))
-            background = makeRoundedBg(colorCardBg, colorBorder, dp(18), dp(1))
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            background = makeGlassCardBg(dp(22))
         }
 
         val labelRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(2), 0, dp(2), dp(10))
+        }
+
+        val accentBar = View(this).apply {
+            background = makeGlassBg(colorBorderBright, colorBorderBright, dp(2), 0)
+            layoutParams = LinearLayout.LayoutParams(dp(3), dp(14)).apply {
+                setMargins(0, 0, dp(6), 0)
+            }
         }
 
         val label = TextView(this).apply {
@@ -332,9 +385,10 @@ class MainActivity : Activity() {
         val hintIcon = TextView(this).apply {
             text = "●"
             setTextColor(colorTextSecondary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 8f)
         }
 
+        labelRow.addView(accentBar)
         labelRow.addView(label)
         labelRow.addView(hintIcon)
         card.addView(labelRow)
@@ -345,7 +399,7 @@ class MainActivity : Activity() {
                 0,
                 1f
             )
-            background = makeRoundedBg(Color.parseColor("#3B4048"), colorBorder, dp(16), dp(1))
+            background = makeGlassBg(Color.parseColor("#1B2028"), colorBorder, dp(18), dp(1))
         }
 
         card.addView(touchArea)
@@ -355,12 +409,12 @@ class MainActivity : Activity() {
     private fun buildBottomButtons(): LinearLayout {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
 
-        val keyboardBtn = createTwoLineButton("⌨", "TECLADO") {
+        val keyboardBtn = createAnimatedTwoLineButton("⌨", "TECLADO") {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             showKeyboardDialog()
         }
 
-        val volumeBtn = createTwoLineButton("🔊", "VOLUMEN") {
+        val volumeBtn = createAnimatedTwoLineButton("🔊", "VOLUMEN") {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             showVolumeOverlay()
         }
@@ -370,7 +424,6 @@ class MainActivity : Activity() {
         row.addView(volumeBtn, LinearLayout.LayoutParams(0, dp(64), 1f))
         return row
     }
-
     private fun buildVolumeOverlay(): FrameLayout {
         val overlay = FrameLayout(this).apply {
             setBackgroundColor(colorOverlayBg)
@@ -386,19 +439,22 @@ class MainActivity : Activity() {
         val barContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(28), dp(20), dp(28), dp(20))
+            setPadding(dp(28), dp(24), dp(28), dp(24))
             isClickable = true
+            background = makeGlassCardBg(dp(24))
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER
-            )
+            ).apply {
+                setMargins(dp(24), 0, dp(24), 0)
+            }
         }
 
         val levelText = TextView(this).apply {
             text = currentVolume.toString()
             setTextColor(colorTextPrimary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 32f)
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, dp(16))
@@ -425,7 +481,7 @@ class MainActivity : Activity() {
                 shape = GradientDrawable.OVAL
                 setColor(colorBorderBright)
                 setSize(dp(22), dp(22))
-                setStroke(dp(2), Color.parseColor("#1D2024"))
+                setStroke(dp(2), Color.parseColor("#0E1116"))
             }
 
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -445,10 +501,6 @@ class MainActivity : Activity() {
         val rangeRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(14), dp(6), dp(14), 0)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
         }
 
         rangeRow.addView(TextView(this).apply {
@@ -472,6 +524,7 @@ class MainActivity : Activity() {
         overlay.addView(barContainer)
         return overlay
     }
+
     private fun showVolumeOverlay() {
         volumeOverlay.alpha = 0f
         volumeOverlay.visibility = View.VISIBLE
@@ -501,7 +554,7 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun createPillButton(
+    private fun createAnimatedPillButton(
         text: String,
         textSizeSp: Float,
         isOk: Boolean,
@@ -517,16 +570,17 @@ class MainActivity : Activity() {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, textSizeSp)
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
             gravity = Gravity.CENTER
-            background = makeRoundedBg(baseBg, borderColor, dp(26), strokePx)
+            background = makeGlassBg(baseBg, borderColor, dp(26), strokePx)
             setOnTouchListener { v, event ->
                 when (event.action) {
                     MotionEvent.ACTION_DOWN -> {
-                        v.background = makeRoundedBg(colorBtnPressed, colorBorderBright, dp(26), strokePx)
-                        v.animate().scaleX(0.96f).scaleY(0.96f).setDuration(70).start()
+                        v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                        v.background = makeGlassBg(colorBtnPressed, colorBorderBright, dp(26), strokePx + dp(1))
+                        v.animate().scaleX(0.92f).scaleY(0.92f).setDuration(60).start()
                     }
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                        v.background = makeRoundedBg(baseBg, borderColor, dp(26), strokePx)
-                        v.animate().scaleX(1f).scaleY(1f).setDuration(90).start()
+                        v.background = makeGlassBg(baseBg, borderColor, dp(26), strokePx)
+                        v.animate().scaleX(1f).scaleY(1f).setDuration(120).setInterpolator(OvershootInterpolator()).start()
                     }
                 }
                 false
@@ -535,7 +589,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun createTwoLineButton(
+    private fun createAnimatedTwoLineButton(
         icon: String,
         label: String,
         onClick: (View) -> Unit
@@ -543,16 +597,17 @@ class MainActivity : Activity() {
         val btn = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            background = makeRoundedBg(colorBtnBg, colorBorder, dp(20), dp(1))
+            background = makeGlassBg(colorBtnBg, colorBorder, dp(20), dp(1))
             setOnTouchListener { v, event ->
                 when (event.action) {
                     MotionEvent.ACTION_DOWN -> {
-                        v.background = makeRoundedBg(colorBtnPressed, colorBorderBright, dp(20), dp(1))
-                        v.animate().scaleX(0.96f).scaleY(0.96f).setDuration(70).start()
+                        v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                        v.background = makeGlassBg(colorBtnPressed, colorBorderBright, dp(20), dp(2))
+                        v.animate().scaleX(0.92f).scaleY(0.92f).setDuration(60).start()
                     }
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                        v.background = makeRoundedBg(colorBtnBg, colorBorder, dp(20), dp(1))
-                        v.animate().scaleX(1f).scaleY(1f).setDuration(90).start()
+                        v.background = makeGlassBg(colorBtnBg, colorBorder, dp(20), dp(1))
+                        v.animate().scaleX(1f).scaleY(1f).setDuration(120).setInterpolator(OvershootInterpolator()).start()
                     }
                 }
                 false
@@ -585,13 +640,28 @@ class MainActivity : Activity() {
         Toast.makeText(this, name, Toast.LENGTH_SHORT).show()
     }
 
-    private fun makeRoundedBg(fillColor: Int, strokeColor: Int, radiusPx: Int, strokePx: Int): GradientDrawable {
+    private fun makeGlassBg(fillColor: Int, strokeColor: Int, radiusPx: Int, strokePx: Int): GradientDrawable {
         return GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = radiusPx.toFloat()
             setColor(fillColor)
             setStroke(strokePx, strokeColor)
         }
+    }
+
+    private fun makeGlassCardBg(radiusPx: Int): LayerDrawable {
+        val base = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radiusPx.toFloat()
+            setColor(colorCardBg)
+            setStroke(dp(1), Color.parseColor("#343A45"))
+        }
+        val innerGlow = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radiusPx.toFloat()
+            setStroke(dp(1), Color.parseColor("#26FFFFFF"))
+        }
+        return LayerDrawable(arrayOf(base, innerGlow))
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).roundToInt()
@@ -603,10 +673,8 @@ class MainActivity : Activity() {
     private fun spaceH(dpWidth: Int): View = View(this).apply {
         layoutParams = LinearLayout.LayoutParams(dp(dpWidth), LinearLayout.LayoutParams.MATCH_PARENT)
     }
-private data class TrailPoint(val x: Float, val y: Float, val pressure: Float)
-    private inner class TouchSurfaceView(activity: Activity) : View(activity) {
-        
 
+    private inner class TouchSurfaceView(activity: Activity) : View(activity) {
         private val trail = ArrayList<TrailPoint>()
         private val maxTrailPoints = 22
         private var isTouching = false
